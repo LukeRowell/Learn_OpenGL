@@ -2,13 +2,15 @@
 #include <glfw3.h>
 #include <iostream>
 
+const char* vertexShaderSource = "#version 330 core\nlayout (location = 0) in vec3 aPos;\nvoid main()\n{\n    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n}\0";
+
 //Callback function to resize the viewport when the window is resized
 static void framebuffer_size_callback(GLFWwindow *window, int width, int height)
 {
 	glViewport(0, 0, width, height);
 }
 
-void processInput(GLFWwindow* window)
+static void processInput(GLFWwindow* window)
 {
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE))
 		glfwSetWindowShouldClose(window, true);
@@ -18,6 +20,17 @@ int main()
 {
 	const int WIDTH = 800;
 	const int HEIGHT = 600;
+
+	float vertices[] = {
+		-0.5f, -0.5f, 0.0f,
+		0.5f, -0.5f, 0.0f,
+		0.0f, 0.5f, 0.0f
+	};
+
+	unsigned int VBO;
+	unsigned int vertexShader;
+	int success;
+	char infoLog[512];
 
 	//Initialize glfw
 	glfwInit();
@@ -53,6 +66,31 @@ int main()
 
 	//Set the callback function to resize the viewport on window resize to framebuffer_size_callback
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+	//Generate 1 buffer and store the reference ID in VBO
+	glGenBuffers(1, &VBO);
+
+	//Bind VBO's reference ID to the array buffer
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+	//Copy the vertices into the array buffer and specify static draw
+	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+	//Bind vertexShader's reference ID to a vertex shader
+	vertexShader = glCreateShader(GL_VERTEX_SHADER);
+
+	//Attach the shader source code to vertexShader and compile it
+	glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
+	glCompileShader(vertexShader);
+
+	//Check if shader compilation was successful
+	glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
+
+	if (!success)
+	{
+		glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
+		std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
+	}
 
 	//Render loop
 	while (!glfwWindowShouldClose(window))
