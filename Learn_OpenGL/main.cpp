@@ -3,6 +3,7 @@
 #include <iostream>
 
 const char* vertexShaderSource = "#version 330 core\nlayout (location = 0) in vec3 aPos;\nvoid main()\n{\n    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n}\0";
+const char* fragmentShaderSource = "#version 330 core\nout vec4 FragColor;\nvoid main()\n{\n    FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n}\0";
 
 //Callback function to resize the viewport when the window is resized
 static void framebuffer_size_callback(GLFWwindow *window, int width, int height)
@@ -29,6 +30,8 @@ int main()
 
 	unsigned int VBO;
 	unsigned int vertexShader;
+	unsigned int fragmentShader;
+	unsigned int shaderProgram;
 	int success;
 	char infoLog[512];
 
@@ -91,6 +94,46 @@ int main()
 		glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
 		std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
 	}
+
+	//Bind fragmentShader's reference ID to a fragment shader
+	fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+
+	//Attach the shader source code to fragmentShader and compile it
+	glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
+	glCompileShader(fragmentShader);
+
+	//Check if shader compilation was successful
+	glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
+
+	if (!success)
+	{
+		glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
+		std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED\n" << infoLog << std::endl;
+	}
+
+	//Create a shader program in shaderProgram
+	shaderProgram = glCreateProgram();
+
+	//Attach our shaders to shaderProgram and link them 
+	glAttachShader(shaderProgram, vertexShader);
+	glAttachShader(shaderProgram, fragmentShader);
+	glLinkProgram(shaderProgram);
+
+	//Check if program shader linking succeeded
+	glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
+
+	if (!success)
+	{
+		glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
+		std::cout << "ERROR::PROGRAM::SHADER::LINKING_FAILED\n" << infoLog << std::endl;
+	}
+
+	//After glUseProgram(shaderProgram) every shader and rendering call will use this program object
+	glUseProgram(shaderProgram);
+
+	//Clean up the original shader objects as we no longer need them
+	glDeleteShader(vertexShader);
+	glDeleteShader(fragmentShader);
 
 	//Render loop
 	while (!glfwWindowShouldClose(window))
